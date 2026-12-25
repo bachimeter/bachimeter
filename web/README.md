@@ -43,6 +43,9 @@ One 189-second speech, same recording in both (version 0.15.0, December 2026):
 | Time on a slow 4-core server without a graphics chip | 1 min 50 s | 5 min 33 s |
 
 Given the same transcript, both give 93.3. The rest of the gap comes from punctuation and word timing.
+A 45-second clip scored 87.7 in Chrome and in WebKitGTK, which shares Safari's engine, both on Linux.
+Safari itself, Firefox, phones and a real graphics chip have not been tested. When the graphics chip fails or
+takes over a minute for one piece, the processor takes over; that switch was tested.
 `build_libs.sh` lists the steps that were used, but has not been run from start to finish as one script.
 
 ## Libraries in lib/

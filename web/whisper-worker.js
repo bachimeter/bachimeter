@@ -10,7 +10,7 @@ async function open(model,useGpu){
  // The decoder is q4 and not q8: the q8 one loses nearly all punctuation, which pauses and uptalk rely on.
  return pipeline('automatic-speech-recognition',model,{device:useGpu?'webgpu':'wasm',dtype:useGpu?'q4':{encoder_model:'q8',decoder_model_merged:'q4'}})}
 async function pick(model){
- gpu=want!=='cpu'&&!!await navigator.gpu?.requestAdapter().then(a=>a&&!a.info?.isFallbackAdapter).catch(()=>null);
+ gpu=want!=='cpu'&&!!await navigator.gpu?.requestAdapter().then(a=>a&&(want==='gpu'||!a.info?.isFallbackAdapter)).catch(()=>null);
  if(gpu)try{return await open(model,true)}catch(e){console.warn('No graphics chip:',e?.message);gpu=false}
  return open(model,false)}
 async function write(m){
@@ -26,11 +26,11 @@ onmessage=async({data:m})=>{try{
  ready??=pick(m.model);await ready;
  if(m.load)return postMessage({id:m.id,data:gpu?'gpu':'cpu'});
  let words;
- try{words=await write(m)}catch(e){if(!gpu)throw e}
- // Some graphics drivers fail, or answer with nothing or nonsense. The processor then takes over.
+ try{words=await(gpu?Promise.race([write(m),new Promise((_,no)=>setTimeout(no,60000,Error('too slow')))]):write(m))}catch(e){if(!gpu)throw e;console.warn('Graphics chip:',e?.message)}
+ // Some graphics drivers fail, take minutes, or answer with nothing or nonsense. The processor then takes over.
  const secs=m.samples.length/16000;
  if(gpu&&(!words||secs>5&&(words.length<secs*.4||words.length>secs*9))){
-  try{(await ready).dispose()}catch{}
+  ready.then(p=>p.dispose()).catch(()=>{});
   gpu=false;ready=open(m.model,false);words=await write(m)}
  postMessage({id:m.id,data:words})
 }catch(e){ready=undefined;postMessage({id:m.id,error:'Speech-to-text could not start: '+(e?.message||e)})}};
