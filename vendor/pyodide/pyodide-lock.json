@@ -1,0 +1,88 @@
+{
+ "info": {
+  "abi_version": "2026_0",
+  "arch": "wasm32",
+  "platform": "emscripten_5_0_3",
+  "python": "3.14.2"
+ },
+ "packages": {
+  "numpy": {
+   "depends": [],
+   "file_name": "numpy-2.4.6-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
+   "imports": [
+    "numpy"
+   ],
+   "install_dir": "site",
+   "name": "numpy",
+   "package_type": "package",
+   "sha256": "a292c1f5d7d8a2208cd5e94fc467604c131cabcd2fc14fed6eefde121e7fabdf",
+   "tool": {},
+   "unvendored_tests": false,
+   "version": "2.4.6"
+  },
+  "scipy": {
+   "depends": [
+    "numpy"
+   ],
+   "file_name": "scipy-1.18.0-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
+   "imports": [
+    "scipy"
+   ],
+   "install_dir": "site",
+   "name": "scipy",
+   "package_type": "package",
+   "sha256": "17ee329a957863516d1bb6a6aaa0c60576fac027e9cd3d43de27f58b5b599b50",
+   "tool": {},
+   "unvendored_tests": true,
+   "version": "1.18.0"
+  },
+  "soundfile": {
+   "depends": [
+    "cffi",
+    "numpy"
+   ],
+   "file_name": "soundfile-0.12.1-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
+   "imports": [
+    "soundfile"
+   ],
+   "install_dir": "site",
+   "name": "soundfile",
+   "package_type": "package",
+   "sha256": "5a1942620450af5edeb3b4b285e0e99104bfbe27912a2a75c260d16d4ebda765",
+   "tool": {},
+   "unvendored_tests": false,
+   "version": "0.12.1"
+  },
+  "cffi": {
+   "depends": [
+    "pycparser"
+   ],
+   "file_name": "cffi-2.0.0-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
+   "imports": [
+    "cffi"
+   ],
+   "install_dir": "site",
+   "name": "cffi",
+   "package_type": "package",
+   "sha256": "9ae1a61096321cef7248e02293f42d000fa87b73a3e795705a2444290590459d",
+   "tool": {},
+   "unvendored_tests": false,
+   "version": "2.0.0"
+  },
+  "pycparser": {
+   "depends": [],
+   "file_name": "pycparser-3.0-py3-none-any.whl",
+   "imports": [
+    "pycparser"
+   ],
+   "install_dir": "site",
+   "name": "pycparser",
+   "package_type": "package",
+   "sha256": "0b4cbc12c42e25df55343342fb0da45b189181e4f360602f9721db2016fc3a4b",
+   "tool": {},
+   "unvendored_tests": false,
+   "version": "3.0"
+  }
+ },
+ "tool": {}
+}
