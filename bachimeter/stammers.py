@@ -1,27 +1,15 @@
-"""Stammers and possible abrupt stops.
+"""Stammers, called stumbles in the report.
 
 A stammer is a restart: the first sounds of a word said before the whole word, or a word or
 phrase said again. Speech-to-text usually tidies these away, so the sound is lined up twice,
 with every word said once and with restarts allowed, and the better fit is kept.
-
-An abrupt stop is a pause inside a phrase that the voice did not prepare for. Before a planned
-break speakers stretch the last syllable; a stop without that stretch, after a word that leads
-into the next one ("the", "of"), in the middle of a word or beside a stammer is listed. Code
-cannot know whether the speaker wanted it, so these are always called possible.
 """
 from __future__ import annotations
-
-import numpy as np
 
 from . import settings as S
 from . import words as W
 from .audio import Audio
 from .run import run
-
-LEADS_ON = set("a an the of to and but or nor for in on at by with from into than as if because that which who "
-               "whose my your his her its our their this these those i we he she they is are was were be".split())
-STARTS_CLAUSE = set("and but or so because that which who whose where when while whilst if as than to for "
-                    "with by from over under instead regardless whether although though until since".split())
 
 
 def groups(words) -> list[tuple[int, int]]:
@@ -97,46 +85,3 @@ def find_steps(a: Audio, words, fillers):
         v["start"], v["end"] = round(v["start"], 2), round(v["end"], 2)
     return {"measurable": True, "count": len(ev), "per_minute": round(len(ev) / total, 2),
             "words_not_checked": unchecked, "events": ev}
-
-
-def stretch(sounds) -> dict[int, float]:
-    """Length of each word's last syllable ending, against this speaker's usual for those sounds."""
-    usual, per = {}, {}
-    for p in sounds:
-        usual.setdefault(p["phone"], []).append(p["end"] - p["start"])
-        per.setdefault(p["word"], []).append(p)
-    usual = {k: float(np.median(v)) for k, v in usual.items()}
-    out = {}
-    for i, ph in per.items():
-        v = [j for j, p in enumerate(ph) if p["phone"] in W.VOWELS]
-        if v:
-            r = ph[v[-1]:]
-            out[i] = float(sum(p["end"] - p["start"] for p in r) / sum(usual[p["phone"]] for p in r))
-    return out
-
-
-def abrupt(words, sounds, pauses, stammers) -> dict:
-    held, ev = stretch(sounds), []
-    for p in pauses["events"]:
-        i = p["after_word"]
-        if p["seconds"] < S.ABRUPT_MIN_S or i is None or i + 1 >= len(words):
-            continue
-        this, after = W.clean(words[i]["text"]), W.clean(words[i + 1]["text"])
-        inside = any(w["start"] + 0.08 < p["start"] and p["end"] < w["end"] - 0.08 for w in words[i:i + 2])
-        why = []
-        if inside:
-            why.append("in the middle of a word")
-        if any(v["start"] - 0.15 <= p["end"] and v["end"] + 0.15 >= p["start"] for v in stammers["events"]):
-            why.append("beside a stammer")
-        if p["place"] == "inside a phrase":
-            if this in LEADS_ON:
-                why.append(f"right after \"{words[i]['text'].strip('.,?!;:')}\"")
-            elif held.get(i, 9) < S.ABRUPT_MAX_STRETCH and after not in STARTS_CLAUSE:
-                why.append("the last word was not stretched as before a planned pause")
-        if why:
-            ev.append({"start": p["start"], "end": p["end"], "seconds": p["seconds"], "after_word": i,
-                       "text": words[i]["text"].strip(".,?!;:"), "why": why,
-                       "last_syllable_stretch": round(held[i], 2) if i in held else None})
-    total = (words[-1]["end"] - words[0]["start"]) / 60
-    return {"measurable": True, "count": len(ev), "per_minute": round(len(ev) / total, 2),
-            "certainty": "possible", "events": ev}

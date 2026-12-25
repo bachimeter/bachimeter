@@ -35,18 +35,19 @@ RUSH_MIN_SYLLABLES = 6.5       # [guess] ... and at least this many syllables a 
                                #         speaker returning to a normal pace is not called rushed
 QUIET_WINDOW_DB = 3.0          # [guess] this far below the speaker's own average loudness
 
-# --- monotone to over the top -------------------------------------------
+# --- monotone to overdramatic -------------------------------------------
 LIVELY_WINDOW_S = 10.0         # [published] Hincks 2005 measured ten-second samples
 LIVELY_STEP_S = 2.5            # [guess]
 LIVELY_MIN_VOICED_S = 2.0      # [guess] voiced speech needed in a window
-MONOTONE_SPREAD = 0.15         # [published] Hincks 2005: samples below about this were mostly rated
-                               #         monotone (18 Swedish students, 8 raters)
+MONOTONE_SPREAD = 0.17         # [by ear] Hincks 2005: samples below about 0.15 were mostly rated
+                               #         monotone (18 Swedish students, 8 raters). Raised because
+                               #         small variation passed too easily
 OVER_SPREAD = 0.265            # [guess] no paper gives this. Wider than 95% of the windows of
                                #         7 TED speakers. Never adjusted to a debate speech
 OVER_PUSH_DB = -13.4           # [guess] vocal push of a typical window of the same 7 speakers
 
 # --- uptalk -------------------------------------------------------------
-UPTALK_RISE_ST = 7.5           # [by ear] rise over the end of a phrase, in semitones
+UPTALK_RISE_ST = 8.0           # [by ear] rise over the end of a phrase, in semitones
 UPTALK_LOOKBACK_S = 0.35       # [guess] how much of the phrase ending is inspected
 UPTALK_MAX_END_GAP_S = 0.25    # [guess] pitch must run close to the end of the phrase
 
@@ -65,14 +66,11 @@ EMPHASIS_BESIDE = 1.5          # [calibrated] taken off a word beside a more emp
 EMPHASIS_MIN = 3.0             # [calibrated] total needed. Raise it to highlight fewer words
 EMPHASIS_CUE = 0.7             # [guess] a cue this far above the neighbors is named as a reason
 
-# --- stammers and abrupt stops -------------------------------------------
-STAMMER_MIN_GAIN = 1000        # [by ear] how much better the sound must fit with a restart than with
+# --- stammers (called stumbles in the report) -----------------------------
+STAMMER_MIN_GAIN = 1050        # [by ear] how much better the sound must fit with a restart than with
                                # every word said once. Raised from 300 because about 70% of marks
-                               # sounded wrong, then lowered slightly from 1100
+                               # sounded wrong. 1100 missed small ones, 1000 had false ones
 STAMMER_MIN_S = 0.06           # [guess] shortest repeated piece
-ABRUPT_MIN_S = 0.60            # [by ear] shortest pause that can be an abrupt stop
-ABRUPT_MAX_STRETCH = 1.15      # [guess] last syllable no longer than this times the usual length;
-                               #         1.0 is typical where the speaker does not pause at all
 
 # --- low voices ---------------------------------------------------------
 LOW_FLOOR_RATIO = 0.4          # [guess] lowest pitch searched, against the speaker's lower quartile.

@@ -1,4 +1,4 @@
-"""Turns the measurements into points, and the points into one score from 0 to 100.
+"""Turns the measurements into points, and the points into one score out of 100.
 
 Every range and weight is in rubric.json, which is read again for each score. Change numbers
 there, not here. For each row of the rubric:
@@ -8,7 +8,9 @@ there, not here. For each row of the rubric:
   points     [amount, points out of 10] pairs, joined by straight lines and flat past both ends
   weight     how much the row counts. 0 shows the amount without scoring it
 
-The score is the weighted average of the points, times 10. A row that could not be measured is
+The weighted average of the points is spread out by "lowest" and "curve", because good speeches
+all average 80 to 98: score = lowest + (100 - lowest) * (average / 10) ** curve. The order of
+speeches stays the same. A row that could not be measured is
 left out, and the others count for more. Plain arithmetic: nothing here is learned or trained.
 """
 from __future__ import annotations
@@ -88,7 +90,8 @@ def score(features: dict, recording: dict | None = None, rubric: dict | None = N
             got += f["weight"] * p
             weight += f["weight"]
         rows.append({**f, "amount": None if v is None else round(v, 4), "earned": None if p is None else round(p, 2)})
+    low, curve = rubric.get("lowest", 0), rubric.get("curve", 1)
     enough = weight and weight >= rubric.get("least_weight_measured", 0.5) * whole
-    return {"total": round(10 * got / weight, 1) if enough else None,
+    return {"total": round(low + (100 - low) * (got / weight / 10) ** curve, 1) if enough else None,
             "unreliable": doubt(features, recording or {}),
             "share_of_weight_measured": round(weight / whole, 3), "about": rubric.get("about", ""), "features": rows}

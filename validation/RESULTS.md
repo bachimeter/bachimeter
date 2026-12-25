@@ -1,4 +1,4 @@
-# What has and hasn't been checked (version 0.15.0)
+# What has and hasn't been checked (version 0.16.0)
 
 ## Artificial voices
 The automatic tests pass. They cover pitch spread, syllable rate, pauses, rising endings, fry
@@ -18,7 +18,7 @@ A 43 s clip (1:29-2:12) of one male speaker in an echoing room:
 | 20 dB quieter | | no reading changed |
 | Extra echo | | pace -5%, one false fry event |
 
-**Uptalk now misses most planted rises.** The bar is 7.5 measured semitones, and only the voiced part of
+**Uptalk now misses most planted rises.** The bar is 8 measured semitones (7.5 before 0.16.0, when the test below was run), and only the voiced part of
 the last 0.35 s is measured, so the five 14-semitone rises read as 3 to 12. The bar was set from
 the numbers the tool shows, so it is on this same scale.
 
@@ -48,11 +48,13 @@ Pauses of known length were planted between words that had none, in two clips of
 
 The two pause settings (0.2 s and 10 dB) were adjusted on these same clips.
 
-## Monotone to over the top
+## Monotone to overdramatic
 The monotone line (15%) is from Hincks 2005: 18 Swedish students, 8 raters. No paper found gives
 an upper line. Ours was set on 7 TED speakers and then left alone.
+The tables below used the 15% line. Since 0.16.0 the tool uses 17%, because a listener found that small
+variation passed too easily, so it now marks more than they show.
 
-| TED talks as they are | Monotone | Over the top |
+| TED talks as they are | Monotone | Overdramatic |
 |---|---|---|
 | 7 speakers used to set the upper line | 13% of windows (0-37%) | 3% (0-10%) |
 | 10 other speakers | 11% (0-63%) | 5% (0-25%) |
@@ -62,7 +64,7 @@ two quiet talkers, which is why a pushed voice is also required.
 
 90 s clips of the 10 other speakers, changed by a known amount:
 
-| Pitch movement | Vocal push | Monotone | Over the top |
+| Pitch movement | Vocal push | Monotone | Overdramatic |
 |---|---|---|---|
 | x0.25 | unchanged | 100% | 0% |
 | x0.5 | unchanged | 95% | 0% |
@@ -110,27 +112,25 @@ their marks (correlation 0.54), so the tool deliberately ignores it and measures
 
 Not checked: debate speeches, echoing rooms, or transcripts with mistakes.
 
-## Stammers and abrupt stops
+## Stumbles
 Seven CMU ARCTIC readers, about 1.2 minutes each. "Planted" means a piece of the reader's own word
-was said twice, or silence was cut in. The bar was raised in 0.12.0, from a fit gain of 300 to 1100,
+was said twice. The bar was raised in 0.12.0, from a fit gain of 300 to 1100,
 because a listener judged about 70% of the marks in debate speeches to be wrong.
 
 | Planted | Found at 300 | Found at 1100 |
 |---|---|---|
 | Start of a word said twice (0.10-0.18 s) | 17 of 22 | 9 of 22 |
 | Whole word said twice | 27 of 27 | 27 of 27 |
-| Stop of 0.65-0.9 s inside a word | 24 of 27 | 22 of 27 |
-| Stop of 0.65-0.9 s after a word like "the" | 21 of 21 | 21 of 21 |
 
-With nothing planted, 8 minutes of fluent reading gave 5 stammers at 300 and none at 1100.
+With nothing planted, 8 minutes of fluent reading gave 5 stumbles at 300 and none at 1100.
 In 26 Senate speeches a bar of 1100 kept about 3 in 10 of the old marks. All four stammers the listener
 confirmed by ear still pass. **Short repeats of a word's first sounds are now often missed**, which is
 the price of fewer false marks. The bar was then lowered slightly, to
-1000, after listening found no false marks but some small misses. It was not tested again.
+1000, after listening found no false marks but some small misses. That brought some
+false marks back, so 0.16.0 uses 1050. Neither 1000 nor 1050 was tested on planted repeats.
 
 These are clean studio recordings, and a planted copy is an easier target than a natural
-stammer. The last row tests a rule that looks for exactly those words. No full
-debate speech has been checked against marks made by a person.
+stammer. No full debate speech has been checked against marks made by a person.
 
 ## Accent and lisp
 CMU ARCTIC read sentences, 16 kHz studio audio. Rules and margin were chosen on sentences 1-40
@@ -168,7 +168,7 @@ published studies. Two of the three rooms were noisy and echoing, so readings th
 only the clean 2025 Senate recording. The app gives the same score and the same points as the scoring
 script on its three example speeches.
 
-Stammers, fillers and vocal fry earn full points only at zero. The detectors make a few mistakes, so a
+Stumbles, fillers and vocal fry earn full points only at zero. The detectors make a few mistakes, so a
 clean speech can still lose a little there.
 
 The app does not clean noise or echo, so a poor recording scores lower than it should.

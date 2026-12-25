@@ -85,11 +85,10 @@ def steps(path_or_audio, start=None, end=None, words=None, log=lambda m: None, s
     fil = fillers.detect(f0, fm, ws, snd)
     none = {"measurable": False, "reason": "Needs the transcript."}
     gaps = pauses.detect(a, iv, ws, fil)
-    stam, stops, emph = (dict(none) for _ in range(3))
+    stam, emph = (dict(none) for _ in range(2))
     if snd:
         log("Listening for restarted words")
         stam = yield from stammers.find_steps(a, ws, fil)
-        stops = stammers.abrupt(ws, snd, gaps, stam)
         emph = emphasis.detect(a, f0, ws, snd, emphasis.unusable(ws, gaps, stam))
     features = {
         "pitch_variation": pitch.variation(f0, spans),
@@ -97,7 +96,6 @@ def steps(path_or_audio, start=None, end=None, words=None, log=lambda m: None, s
         "emphasis": emph,
         "pace": rhythm.pace(rhythm.syllable_nuclei(a, f0), iv, spans, ws, fil),
         "pauses": gaps,
-        "abrupt_stops": stops,
         "fillers": fillers.report(fil, ws, iv),
         "stammers": stam,
         "loudness": rhythm.loudness(a, iv, spans),

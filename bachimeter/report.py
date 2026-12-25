@@ -46,7 +46,7 @@ def summary(r: dict) -> str:
             more(f"flattest part {clock(w['start'])}-{clock(w['end'])} at {w['sd_semitones']}")
     p = f["liveliness"]
     if p["measurable"]:
-        for k, name in (("monotone", "Monotone"), ("over_the_top", "Over the top")):
+        for k, name in (("monotone", "Monotone"), ("over_the_top", "Overdramatic")):
             q = p[k]
             row(name, f"{q['share_of_windows']:.0%} of ten-second windows"
                 + ("; " + ", ".join(f"{clock(e['start'])}-{clock(e['end'])}" for e in q["events"]) if q["events"] else ""))
@@ -71,17 +71,15 @@ def summary(r: dict) -> str:
     row("Pauses", f"{q['count']} of {q['shortest_counted_s']} s or more ({q['per_minute']} per minute, {q['share_of_time']:.0%} of the time)")
     if q["count"]:
         more(f"typical {q['median_s']} s, longest {q['longest_s']} s; " + ", ".join(f"{n} at {k}" if k != "inside a phrase" else f"{n} {k}" for k, n in q["by_place"].items()))
-    for k, name in (("stammers", "Stammers"), ("abrupt_stops", "Abrupt stops")):
-        p = f[k]
-        if p["measurable"]:
-            row(name, f"{p['count']}{' possible' if k == 'abrupt_stops' else ''} ({p['per_minute']} per minute)")
-            for e in p["events"][:12]:
-                more(f"{clock(e['start'])} \"{e['text']}\" " + (e["kind"] if k == "stammers"
-                                                              else f"{e['seconds']} s, " + "; ".join(e["why"])))
-            if p["count"] > 12:
-                more(f"and {p['count'] - 12} more")
-        else:
-            row(name, f"not measured: {p['reason']}")
+    p = f["stammers"]
+    if p["measurable"]:
+        row("Stumbles", f"{p['count']} ({p['per_minute']} per minute)")
+        for e in p["events"][:12]:
+            more(f"{clock(e['start'])} \"{e['text']}\" {e['kind']}")
+        if p["count"] > 12:
+            more(f"and {p['count'] - 12} more")
+    else:
+        row("Stumbles", f"not measured: {p['reason']}")
     p = f["fillers"]
     if p["measurable"]:
         row("Fillers", f"{p['count']} ({p['per_minute']} per minute)" + (f" at {times(p['events'])}" if p["events"] else ""))
@@ -132,14 +130,12 @@ def labels(r: dict) -> str:
     for e in f["fillers"]["events"]:
         rows.append((e["start"], e["end"], f"filler {e['text']} ({e['certainty']})"))
     for e in f["stammers"].get("events", []):
-        rows.append((e["start"], e["end"], f"stammer: {e['text']}, {e['kind']}"))
-    for e in f["abrupt_stops"].get("events", []):
-        rows.append((e["start"], e["end"], f"possible abrupt stop: {'; '.join(e['why'])}"))
+        rows.append((e["start"], e["end"], f"stumble: {e['text']}, {e['kind']}"))
     for e in f["uptalk"]["rises"]:
         rows.append((e["time"] - 0.35, e["time"], f"rise {e['kind']} +{e['change_semitones']} st"))
     for e in f["vocal_fry"]["events"]:
         rows.append((e["start"], e["end"], "fry"))
-    for k, name in (("monotone", "monotone"), ("over_the_top", "over the top")):
+    for k, name in (("monotone", "monotone"), ("over_the_top", "overdramatic")):
         for e in f["liveliness"].get(k, {}).get("events", []):
             rows.append((e["start"], e["end"], f"{name}: pitch spread {e['spread']:.0%}"))
     for e in f["emphasis"].get("events", []):

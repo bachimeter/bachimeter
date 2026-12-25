@@ -91,7 +91,7 @@ def strength(cues, words) -> np.ndarray:
 
 
 def unusable(words, pauses, stammers) -> set[int]:
-    """Fillers, stammered words and words with a stop inside: longer than normal, but not for emphasis."""
+    """Fillers, stammered words and words with a pause inside: longer than normal, but not for emphasis."""
     out = {i for i, w in enumerate(words) if w.get("filler")}
     for v in stammers["events"]:
         out |= {i for i, w in enumerate(words) if min(w["end"], v["end"]) - max(w["start"], v["start"]) > 0.03}

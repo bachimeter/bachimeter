@@ -278,17 +278,6 @@ def test_transcribed_repeats_count_except_across_punctuation(monkeypatch):
     assert stammers.find(a, said("no, no we will not go", t), [])["count"] == 0
 
 
-def test_abrupt_stop_needs_a_reason():
-    ws = said("cut the housing budget now", [(0, .3), (.3, .5), (.9, 1.4), (1.8, 2.2), (2.6, 3)])
-    gap = lambda i, d=.7: {"start": ws[i]["end"], "end": ws[i + 1]["start"], "seconds": d, "after_word": i,
-                     "place": "inside a phrase"}
-    snd = [{"phone": "IH", "start": 0, "end": d, "word": w} for w, d in ((0, .1), (1, .1), (2, .1), (3, .2))]
-    r = stammers.abrupt(ws, snd, {"events": [gap(1), gap(2), gap(3)]}, {"events": []})
-    # after "the"; an unstretched "housing"; "budget" was stretched, so it reads as planned
-    assert [e["after_word"] for e in r["events"]] == [1, 2]
-    assert stammers.abrupt(ws, snd, {"events": [gap(1, .59)]}, {"events": []})["count"] == 0
-
-
 def test_word_timed_inside_a_pause_is_still_lined_up(monkeypatch):
     # Regression: such a word belonged to no piece and kept its rough time.
     analysis = sys.modules["bachimeter.analyze"]
@@ -411,6 +400,11 @@ def test_score_is_the_weighted_average_of_the_points():
     r = scoring.score(f, rubric=rubric(("a", "a.x", 3, [[0, 0], [10, 10]]), ("b", "b.y / b.z", 1, [[.5, 10], [1, 0]])))
     assert [q["earned"] for q in r["features"]] == [5, 5]
     assert r["total"] == 50
+
+
+def test_scores_are_spread_out_without_changing_their_order():
+    r = rubric(("a", "a", 1, [[0, 0], [10, 10]]), lowest=40, curve=4)
+    assert [scoring.score({"a": v}, rubric=r)["total"] for v in (0, 5, 8, 9, 10)] == [40, 43.8, 64.6, 79.4, 100]
 
 
 def test_points_are_flat_outside_the_range():

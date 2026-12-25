@@ -11,7 +11,7 @@
 --pitch:#257de0;--pace:#f47230;--fillers:#00b894;
 --clarity:#f2a600;--uptalk:#ee7fac;--fry:#008a17;
 --accent:#6a4ce2;--lisp:#ec4647;--loud:#8a8a8a;--pauses:#000;
---stammers:var(--fillers);--stops:var(--pauses);--over:var(--pace);--emphasis:var(--accent);}
+--stammers:var(--fillers);--over:var(--pace);--emphasis:var(--accent);}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 "Times New Roman",Times,"Liberation Serif",serif;overflow-x:clip}
 main,header,.bar>div{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}
@@ -39,7 +39,6 @@ svg text{fill:var(--mute);font-size:14px;font-family:inherit}svg .name{fill:var(
 #text{font-size:20px;line-height:2.05;max-width:78ch}
 #text span{cursor:pointer;padding:2px 1px}#text .hit{font-weight:750;padding:2px 4px}
 #text span:hover{background:var(--soft)}#text .gap{display:inline-block;border:2px solid var(--pauses);font-size:13px;font-weight:700;line-height:1.2;padding:1px 0;text-align:center;vertical-align:2px;margin-right:2px}
-#text .sharp{background:var(--stops);color:var(--bg)}
 #chips i.stammers,.sw.stammers{background:repeating-linear-gradient(45deg,var(--c) 0 3px,transparent 3px 6px);box-shadow:inset 0 0 0 1.5px var(--c)}
 #chips i.emphasis,.sw.emphasis{background:none;box-shadow:inset 0 0 0 2.5px var(--c)}#text .emph{box-shadow:inset 0 0 0 2px var(--emphasis);font-weight:750;padding:2px 5px}#text .emph.now{outline:2px solid var(--ink);outline-offset:1px}
 #chips i.over,.sw.over{background:var(--c);box-shadow:none;clip-path:polygon(50% 0,100% 100%,0 100%)}
@@ -91,22 +90,21 @@ const where=p=>({'sentence end':'at a sentence end','comma or clause':'at a comm
 const V=F.liveliness;
 const E=[
  {k:'fillers',n:'Fillers',ev:ev(F.fillers.events,e=>({...e,what:'Filler: '+e.text}))},
- {k:'stammers',n:'Stammers',ev:ev(F.stammers.events,e=>({...e,what:`Stammer: ${e.kind}`}))},
- {k:'stops',n:'Abrupt stops',ev:ev(F.abrupt_stops.events,e=>({...e,what:`Possible abrupt stop: ${e.why.join('; ')}`}))},
+ {k:'stammers',n:'Stumbles',ev:ev(F.stammers.events,e=>({...e,what:`Stumble: ${e.kind}`}))},
  {k:'uptalk',n:'Uptalk',ev:ev(F.uptalk.rises,e=>({start:e.time-.35,end:e.time,what:`Pitch rises ${e.change_semitones} semitones (${e.kind})`}))},
  {k:'accent',n:'Accent',ev:ev(F.accent.events,e=>({...e,what:'Accent: '+e.what}))},
  {k:'lisp',n:'Lisp',ev:ev(F.lisp.confirmed_share===0?[]:F.lisp.events,e=>({...e,what:'Lisp: '+e.what}))},
  {k:'clarity',n:'Enunciation',ev:ev(F.enunciation.unclear_words,e=>({...e,what:'Unclear'}))},
  {k:'fry',n:'Vocal fry',ev:ev(F.vocal_fry.events,e=>({...e,what:`Vocal fry, ${e.pulses_per_s} pulses a second`}))},
  {k:'pitch',n:'Monotone',ev:ev(V.monotone?.events,e=>({...e,wide:1,what:`Monotone: pitch spread ${pc(e.spread)} of the average pitch`}))},
- {k:'over',n:'Over the top',ev:ev(V.over_the_top?.events,e=>({...e,wide:1,what:`Over the top: pitch spread ${pc(e.spread)} of the average pitch`}))},
+ {k:'over',n:'Overdramatic',ev:ev(V.over_the_top?.events,e=>({...e,wide:1,what:`Overdramatic: pitch spread ${pc(e.spread)} of the average pitch`}))},
  {k:'emphasis',n:'Emphasized words',ev:ev(F.emphasis.events,e=>({...e,text:e.text.replace(/[.,?!;:]+$/,''),what:`Emphasized: ${e.by.map(b=>({pitch:'raised pitch',loudness:'louder',length:'held longer'}[b])).join(', ')||'a little of everything'}`}))},
  {k:'pace',n:'Pace',ev:ev(F.pace.rushed,e=>({...e,wide:1,what:`Rushed: ${e.syllables_per_s} syllables a second, against ${F.pace.syllables_per_s_without_pauses} overall`}))},
  {k:'pauses',n:'Pauses',ev:ev(F.pauses.events,e=>({...e,gap:1,what:`Pause ${e.seconds} s, ${where(e.place)}`}))},
  {k:'loud',n:'Loudness',ev:span(F.loudness.quiet_windows,'Quieter than the rest')}];
 let on=new Set(E.map(e=>e.k)),px=0;
 const col=k=>`var(--${k})`;
-// Stammers share the fillers' color, striped. Pauses are outlined and abrupt stops solid.
+// Stumbles share the fillers' color, striped. Pauses are outlined.
 const fill=k=>k==='stammers'?'url(#stripes)':col(k),STRIPES='<defs><pattern id="stripes" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="5" fill="var(--stammers)"/></pattern></defs>';
 
 $('title').textContent=D.name;
@@ -175,7 +173,7 @@ function graph(){
   const a=S.pitch_hz.map((q,i)=>{const t=S.start+i*S.step_s;return t>=m.start-.05&&t<=m.end+.05?q:null});
   o+=`<path d="${path(a,PY)}" fill="none" stroke="${col(e.k)}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`}
  o+=`<path d="${path(la.map(q=>q===undefined?q:Math.max(q,llo)),LY)}" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`;
- // Monotone to over the top: one point per ten seconds, between the two lines.
+ // Monotone to overdramatic: one point per ten seconds, between the two lines.
  const vt=.4,VY=q=>H.v[0]+H.v[1]*(1-Math.min(q,vt)/vt),lines=[R.settings.MONOTONE_SPREAD,R.settings.OVER_SPREAD];
  if(V.measurable){for(const q of lines)o+=`<line x1="0" x2="${w}" y1="${VY(q)}" y2="${VY(q)}" stroke="var(--mute)" stroke-dasharray="6 4"/>`;
   const vw=V.windows,vx=m=>X((m.start+m.end)/2);
@@ -190,7 +188,7 @@ function graph(){
  const g=$('g');g.setAttribute('width',w);g.setAttribute('height',h);g.innerHTML=o;
  const A=$('axis');A.setAttribute('height',h);
  A.innerHTML=`<text class="name" x="10" y="20">Pitch</text>`+ticks.map(f=>`<text x="128" y="${PY(f)+4}" text-anchor="end">${f} Hz</text>`).join('')
- +`<text class="name" x="10" y="${H.v[0]-8}">Liveliness</text><text x="128" y="${H.v[0]+12}" text-anchor="end">over the top</text><text x="128" y="${H.v[0]+H.v[1]-2}" text-anchor="end">monotone</text>`
+ +`<text class="name" x="10" y="${H.v[0]-8}">Liveliness</text><text x="128" y="${H.v[0]+12}" text-anchor="end">overdramatic</text><text x="128" y="${H.v[0]+H.v[1]-2}" text-anchor="end">monotone</text>`
  +`<text class="name" x="10" y="${H.l[0]-8}">Loudness</text><text x="128" y="${H.l[0]+12}" text-anchor="end">loud</text><text x="128" y="${H.l[0]+H.l[1]}" text-anchor="end">quiet</text>`
  +`<text class="name" x="10" y="${H.s[0]-8}">Pace</text><text x="128" y="${SY(4)+4}" text-anchor="end">4 syll/s</text>`
  +E.map((e,i)=>`<text x="10" y="${H.lane+i*LH+16}" style="fill:var(--ink)">${e.n}</text>`).join('');
@@ -205,10 +203,10 @@ function tip(v,h){const t=$('tip');if(!v){t.style.display='none';return}t.innerH
 function text(){
  if(!W.length){$('text').innerHTML='<p>No transcript: speech-to-text was turned off.</p>';return}
  const used=on,mark=[];
- W.forEach((w,i)=>{mark[i]=[];for(const e of E)if(used.has(e.k)&&!['pauses','stops'].includes(e.k))for(const m of e.ev){const ov=Math.min(m.end,w.end)-Math.max(m.start,w.start);
+ W.forEach((w,i)=>{mark[i]=[];for(const e of E)if(used.has(e.k)&&e.k!=='pauses')for(const m of e.ev){const ov=Math.min(m.end,w.end)-Math.max(m.start,w.start);
   if(m.word!==undefined?m.word===i:ov>(m.wide?0:Math.min(.06,(w.end-w.start)/3)))mark[i].push({k:e.k,...m})}});
- const gaps={},sharp=used.has('stops')?new Set((F.abrupt_stops.events||[]).map(e=>e.start)):new Set();
- F.pauses.events.forEach((p,i)=>{if(used.has('pauses')||sharp.has(p.start))(gaps[p.after_word]??=[]).push(i)});
+ const gaps={};
+ F.pauses.events.forEach((p,i)=>{if(used.has('pauses'))(gaps[p.after_word]??=[]).push(i)});
  const lost=used.has('fillers')?F.fillers.events.filter(e=>e.certainty!=='transcribed'):[];
  let o='',j=0;
  const uh=t=>{while(j<lost.length&&lost[j].start<t)o+=`<span class="hit" data-t="${lost[j++].start}" style="background:color-mix(in srgb,var(--fillers) 34%,transparent)">[uh]</span> `};
@@ -217,7 +215,7 @@ function text(){
   const lay=[...ks.map((k,n)=>[k==='over'?`repeating-linear-gradient(90deg,${col(k)} 0 5px,transparent 5px 9px)`:`linear-gradient(${col(k)},${col(k)})`,'100% 3px',`0 calc(100% - ${n*4}px)`]),...(stripe?[[stripe,'100% 100%','0 0']]:[])],
    ln=lay.length?`background-image:${lay.map(a=>a[0]).join()};background-repeat:no-repeat;background-size:${lay.map(a=>a[1]).join()};background-position:${lay.map(a=>a[2]).join()};`:'';
   o+=`<span data-w="${i}" class="${h.length?'hit':''}${em?' emph':''}" style="${bg}${ln}">${esc(w.text)}</span> `;
-  for(const g of gaps[i]||[]){const p=F.pauses.events[g];o+=`<span class="gap${sharp.has(p.start)?' sharp':''}" data-g="${g}" style="width:${Math.min(150,24+p.seconds*42)}px">${p.seconds.toFixed(1)}</span> `}
+  for(const g of gaps[i]||[]){const p=F.pauses.events[g];o+=`<span class="gap" data-g="${g}" style="width:${Math.min(150,24+p.seconds*42)}px">${p.seconds.toFixed(1)}</span> `}
   if(/[.?!]$/.test(w.text)&&W[i+1]&&W[i+1].start-w.end>.6)o+='<br>'});
  uh(1/0);
  $('text').innerHTML=o;$('text')._m=mark}
@@ -225,11 +223,11 @@ $('text').onclick=v=>{const s=v.target.closest('span');if(s&&s.dataset.g){const 
  if(s&&s.dataset.t)return play(s.dataset.t-.5);
  if(s)play(W[s.dataset.w].start-.05)};
 $('text').onmousemove=v=>{const s=v.target.closest('span'),m=s&&(s.dataset.g?around(F.pauses.events[s.dataset.g].start):s.dataset.w&&$('text')._m[s.dataset.w]);m&&m.length?tip(v,m.map(x=>esc(x.what)).join('<br>')):tip()};
-const around=t=>E.filter(e=>e.k==='pauses'||e.k==='stops').flatMap(e=>e.ev.filter(m=>m.start===t));
+const around=t=>E.filter(e=>e.k==='pauses').flatMap(e=>e.ev.filter(m=>m.start===t));
 $('text').onmouseleave=()=>tip();
 
 function feats(){
- const q=F.pauses,p=F.pitch_variation,a=F.pace,f=F.fillers,l=F.loudness,u=F.uptalk,n=F.enunciation,ac=F.accent,li=F.lisp,fr=F.vocal_fry,sm=F.stammers,ab=F.abrupt_stops,em=F.emphasis,no=x=>x.reason||'Not measured.';
+ const q=F.pauses,p=F.pitch_variation,a=F.pace,f=F.fillers,l=F.loudness,u=F.uptalk,n=F.enunciation,ac=F.accent,li=F.lisp,fr=F.vocal_fry,sm=F.stammers,em=F.emphasis,no=x=>x.reason||'Not measured.';
  const lp=li.confirmed_share??li.share,row={
  fillers:f.measurable?`${f.count}, ${f.per_minute} a minute`:no(f),
  pitch:p.measurable?`${pc(p.sd_over_mean)} pitch variation${V.measurable?`, ${pc(V.monotone.share_of_windows)} monotone`:''}`:no(p),
@@ -237,7 +235,6 @@ function feats(){
  emphasis:em.measurable?`${em.count} of ${em.words} words`:no(em),
  pace:`${a.words_per_minute?a.words_per_minute+' words a minute, ':''}${a.syllables_per_s_without_pauses} syllables a second`,
  stammers:sm.measurable?`${sm.count}, ${sm.per_minute} a minute`:no(sm),
- stops:ab.measurable?`${ab.count}, ${ab.per_minute} a minute`:no(ab),
  pauses:`${q.count}, ${q.per_minute} a minute`,
  loud:`${l.sd_db} dB of spread`,
  uptalk:`${u.count} of ${u.phrase_endings_with_pitch} phrase endings`,
@@ -247,8 +244,9 @@ function feats(){
  fry:`${fr.seconds} s, ${(fr.share_of_speech*100).toFixed(1)}% of the speech`};
  const bars=l=>{const m=Math.max(1,...l.map(x=>x[1]));return '<div class="rows">'+l.map(x=>`<div><span>${x[0]}</span><i style="width:${100*x[1]/m}%"></i><b>${x[1]}</b></div>`).join('')+'</div>'};
  const extra={pauses:q.count?bars(q.by_length.map(b=>[b.to_s?(b.from_s?`${b.from_s} to ${b.to_s} s`:`Under ${b.to_s} s`):`${b.from_s} s or more`,b.count]))+bars(Object.entries(q.by_place).map(([k,n])=>[k[0].toUpperCase()+k.slice(1),n])):''};
+ const about={uptalk:`Uptalk, or High Rising Terminal, is when you raise your pitch towards the end of a sentence, making it sound like you're asking a question instead of remaining declarative. This worsens your ability to come across as confident in your presentation.`};
  const fold=(n,h)=>n>24?`<details><summary>Show all ${n}</summary>${h}</details>`:h;
- $('feats').innerHTML=E.map(e=>`<div class="feat"><h3><i class="sw ${e.k}" style="--c:${col(e.k)}"></i>${e.n}</h3><div><p class="big">${esc(row[e.k])}</p>${extra[e.k]||''}${fold(e.ev.length,`<div class="go">${e.ev.map((m,i)=>`<button data-k="${e.k}" data-i="${i}">${mmss(m.start)} ${esc(m.text?m.text+(m.what.includes(':')?', '+m.what.split(': ')[1]:''):m.what)}</button>`).join('')}</div>`)}</div></div>`).join('')}
+ $('feats').innerHTML=E.map(e=>`<div class="feat"><h3><i class="sw ${e.k}" style="--c:${col(e.k)}"></i>${e.n}</h3><div><p class="big">${esc(row[e.k])}</p>${about[e.k]?`<p>${esc(about[e.k])}</p>`:''}${extra[e.k]||''}${fold(e.ev.length,`<div class="go">${e.ev.map((m,i)=>`<button data-k="${e.k}" data-i="${i}">${mmss(m.start)} ${esc(m.text?m.text+(m.what.includes(':')?', '+m.what.split(': ')[1]:''):m.what)}</button>`).join('')}</div>`)}</div></div>`).join('')}
 $('feats').onclick=v=>{const b=v.target.closest('button');if(!b)return;const m=E.find(e=>e.k===b.dataset.k).ev[b.dataset.i];play(m.start-.5,m.wide?null:m.end+.6)};
 
 let zoom=0;
