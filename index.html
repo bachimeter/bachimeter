@@ -95,7 +95,7 @@ let singing;
 function sing(on){
  clearInterval(singing);$('hymn').textContent='';if(!on)return;
  let i=0;const next=()=>$('hymn').textContent=`"${HYMNS[i++%HYMNS.length]}"`;
- say('The first few reports take a while to generate. In the meanwhile, enjoy these hymns...');next();singing=setInterval(next,5000)}
+ say(`The first few reports take a while to generate since Whisper needs to install on your ${window.bachimeter?'browser':'computer'} the first time. In the meanwhile, enjoy these hymns...`);next();singing=setInterval(next,5000)}
 
 // Phones drop the connection when the screen locks, so a failed check is tried again.
 async function status(id){for(let n=0;;n++)try{return await(await fetch('/status/'+id)).json()}catch(e){if(n>20)throw Error('The app stopped answering.');await wait(1500)}}
