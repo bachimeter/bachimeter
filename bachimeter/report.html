@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Bachimeter report</title>
+<meta name="claude:search" content="Speech delivery report for a recorded debate speech. Shows pitch, loudness and pace graphs over time with an audio player, and a transcript whose words are highlighted in a color for each feature, such as fillers, uptalk, accent and lisp. Click a word or graph to hear that moment.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+/* Plain on purpose: white page, Times, square corners. */
+:root{color-scheme:light;
+--bg:#fff;--ink:#000;--mute:#444;
+--line:#ccc;--link:#00e;--soft:#eee;
+--pitch:#257de0;--pace:#f47230;--fillers:#00b894;
+--clarity:#f2a600;--uptalk:#ee7fac;--fry:#008a17;
+--accent:#6a4ce2;--lisp:#ec4647;--loud:#8a8a8a;--pauses:#000;
+--stammers:var(--fillers);--stops:var(--pauses);--over:var(--pace);--emphasis:var(--accent);}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 "Times New Roman",Times,"Liberation Serif",serif;overflow-x:clip}
+main,header,.bar>div{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}
+header{padding-top:28px}h1{font-size:34px;line-height:1.15;margin:0 0 6px;overflow-wrap:anywhere}
+h2{font-size:24px;line-height:1.2;margin:40px 0 6px}h3{font-size:18px;margin:0}p{margin:0 0 12px;max-width:70ch}
+.mute{color:var(--mute);font-size:16px}
+button{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--ink);min-height:40px;padding:4px 12px;cursor:pointer}
+button:hover{background:var(--soft)}:focus-visible{outline:3px solid var(--pitch);outline-offset:2px}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-block:1px solid var(--ink);margin-top:20px}
+.bar>div{display:flex;gap:10px;align-items:center;padding-block:8px;flex-wrap:wrap}
+#play{min-width:80px}
+#clock{font-variant-numeric:tabular-nums;min-width:104px}#seek{flex:1 1 160px;height:40px;margin:0;background:none;appearance:none;-webkit-appearance:none}
+#seek::-webkit-slider-runnable-track{height:1px;background:var(--ink)}#seek::-moz-range-track{height:1px;background:var(--ink)}
+#seek::-webkit-slider-thumb{-webkit-appearance:none;width:9px;height:21px;margin-top:-10px;background:var(--ink)}#seek::-moz-range-thumb{width:9px;height:21px;border:0;border-radius:0;background:var(--ink)}
+#chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:0 18px;margin:6px 0 14px}
+#chips button{display:flex;align-items:center;gap:8px;border:0;padding:4px 0;min-height:36px;text-align:left}#chips b{margin-left:auto}#chips button[aria-pressed=false]>*{opacity:.4}
+#chips i,.sw{width:14px;height:14px;background:var(--c);flex:none;display:inline-block}
+#chips button[aria-pressed=false]{color:var(--mute);text-decoration:line-through}
+#chips b{font-variant-numeric:tabular-nums}
+.graph{position:relative;border:1px solid var(--ink);overflow:hidden}
+#scroll{overflow-x:auto;margin-left:136px}#scroll svg,#axis{display:block}#axis{position:absolute;left:0;top:0;width:136px;background:var(--bg);border-right:1px solid var(--line)}
+svg text{fill:var(--mute);font-size:14px;font-family:inherit}svg .name{fill:var(--ink);font-weight:600}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}.tools button[aria-pressed=true]{font-weight:700;box-shadow:inset 0 0 0 1px var(--ink)}
+#tip{position:fixed;z-index:9;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.35;padding:6px 9px;border:1px solid var(--ink);max-width:300px;pointer-events:none;display:none}
+#text{font-size:20px;line-height:2.05;max-width:78ch}
+#text span{cursor:pointer;padding:2px 1px}#text .hit{font-weight:750;padding:2px 4px}
+#text span:hover{background:var(--soft)}#text .gap{display:inline-block;border:2px solid var(--pauses);font-size:13px;font-weight:700;line-height:1.2;padding:1px 0;text-align:center;vertical-align:2px;margin-right:2px}
+#text .sharp{background:var(--stops);color:var(--bg)}
+#chips i.stammers,.sw.stammers{background:repeating-linear-gradient(45deg,var(--c) 0 3px,transparent 3px 6px);box-shadow:inset 0 0 0 1.5px var(--c)}
+#chips i.emphasis,.sw.emphasis{background:none;box-shadow:inset 0 0 0 2.5px var(--c)}#text .emph{box-shadow:inset 0 0 0 2px var(--emphasis);font-weight:750;padding:2px 5px}#text .emph.now{outline:2px solid var(--ink);outline-offset:1px}
+#chips i.over,.sw.over{background:var(--c);box-shadow:none;clip-path:polygon(50% 0,100% 100%,0 100%)}
+
+#chips i.pauses,.sw.pauses{background:none;box-shadow:inset 0 0 0 2px var(--c)}
+#text .now{box-shadow:0 0 0 2px var(--ink)}
+.feat{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:4px 28px;padding:18px 0;border-top:1px solid var(--line)}
+.feat h3{display:flex;gap:9px;align-items:center;align-self:start}.feat .big{font-size:20px;line-height:1.3;font-weight:700;margin:0 0 4px}
+.rows{display:grid;gap:5px;max-width:560px;margin:6px 0 10px}.rows div{display:grid;grid-template-columns:150px minmax(0,1fr) 40px;gap:10px;align-items:center;font-size:15px}.rows i{display:block;height:14px;background:var(--pauses);min-width:2px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--link);text-decoration:underline}
+.go{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.go button,.go button:hover{font-size:16px;border:0;background:none;color:var(--link);min-height:30px;padding:2px 14px 2px 0;text-align:left;text-decoration:underline;text-underline-offset:3px}
+ul{padding-left:20px}
+@media(max-width:640px){.feat{grid-template-columns:1fr}#text{font-size:18px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+#total{font-size:22px;margin:18px 0 4px}#total b{font-size:44px;line-height:1}
+#score table{border-collapse:collapse;width:100%;margin:14px 0 8px;font-variant-numeric:tabular-nums}
+#score th{text-align:left;border-bottom:1px solid var(--ink);padding:4px 14px 4px 0;vertical-align:bottom}#score td{border-bottom:1px solid var(--line);padding:6px 14px 6px 0}
+#score .num{text-align:right}#score .sw{margin-right:9px;vertical-align:-1px}#score svg{display:block;width:170px;height:20px}#score td.n{white-space:nowrap}
+@media(max-width:760px){#score .scale{display:none}}@media(max-width:480px){#score{font-size:16px}#score td.n{white-space:normal}#score th,#score td{padding-right:8px}}
+@media print{.bar,.tools,#chips{display:none}}
+</style></head><body>
+<header><h1 id="title">Speech report</h1><p class="mute" id="sub"></p><div id="warn"></div></header>
+<div class="bar"><div><button id="play">Play</button><span id="clock"></span><input type="range" id="seek" min="0" step="0.01" value="0" aria-label="Position in the speech"></div></div>
+<main>
+<section id="score"></section>
+<h2>Graphs</h2>
+<div id="chips" role="group" aria-label="Show or hide features"></div>
+<div class="tools"><button id="z0">Whole speech</button><button id="z1">30 seconds</button><button id="z2">6 seconds</button><button id="all">Show all colors</button></div>
+<div class="graph"><svg id="axis"></svg><div id="scroll" tabindex="0" aria-label="Graphs over time, scrolls sideways"><svg id="g"></svg></div></div>
+<h2>Transcript</h2>
+<div id="text"></div>
+<h2>Log</h2>
+<div id="feats"></div>
+</main><div id="tip" role="status"></div>
+<script id="data" type="application/json">/*DATA*/</script>
+<script id="points" type="application/json">/*SCORE*/</script>
+<script>
+{
+const D=JSON.parse(document.getElementById('data').textContent),R=D.result,F=R.features,$=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const T0=R.measured.start,T1=R.measured.end,L=T1-T0,W=R.words||[];
+const mmss=t=>{t=Math.round(t);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+const pc=x=>Math.round(x*100)+'%';
+// Each feature: moments (words or instants) and stretches (whole windows).
+const ev=(l,f)=>(l||[]).map(f);
+const span=(l,t)=>{ // join overlapping windows
+  const o=[];for(const w of l||[]){const p=o[o.length-1];if(p&&w.start<=p.end)p.end=w.end;else o.push({start:w.start,end:w.end,what:t,wide:1})}return o};
+const where=p=>({'sentence end':'at a sentence end','comma or clause':'at a comma or clause','inside a phrase':'inside a phrase'}[p]||'place unknown');
+const V=F.liveliness;
+const E=[
+ {k:'fillers',n:'Fillers',ev:ev(F.fillers.events,e=>({...e,what:'Filler: '+e.text}))},
+ {k:'stammers',n:'Stammers',ev:ev(F.stammers.events,e=>({...e,what:`Stammer: ${e.kind}`}))},
+ {k:'stops',n:'Abrupt stops',ev:ev(F.abrupt_stops.events,e=>({...e,what:`Possible abrupt stop: ${e.why.join('; ')}`}))},
+ {k:'uptalk',n:'Uptalk',ev:ev(F.uptalk.rises,e=>({start:e.time-.35,end:e.time,what:`Pitch rises ${e.change_semitones} semitones (${e.kind})`}))},
+ {k:'accent',n:'Accent',ev:ev(F.accent.events,e=>({...e,what:'Accent: '+e.what}))},
+ {k:'lisp',n:'Lisp',ev:ev(F.lisp.confirmed_share===0?[]:F.lisp.events,e=>({...e,what:'Lisp: '+e.what}))},
+ {k:'clarity',n:'Enunciation',ev:ev(F.enunciation.unclear_words,e=>({...e,what:'Unclear'}))},
+ {k:'fry',n:'Vocal fry',ev:ev(F.vocal_fry.events,e=>({...e,what:`Vocal fry, ${e.pulses_per_s} pulses a second`}))},
+ {k:'pitch',n:'Monotone',ev:ev(V.monotone?.events,e=>({...e,wide:1,what:`Monotone: pitch spread ${pc(e.spread)} of the average pitch`}))},
+ {k:'over',n:'Over the top',ev:ev(V.over_the_top?.events,e=>({...e,wide:1,what:`Over the top: pitch spread ${pc(e.spread)} of the average pitch`}))},
+ {k:'emphasis',n:'Emphasized words',ev:ev(F.emphasis.events,e=>({...e,text:e.text.replace(/[.,?!;:]+$/,''),what:`Emphasized: ${e.by.map(b=>({pitch:'raised pitch',loudness:'louder',length:'held longer'}[b])).join(', ')||'a little of everything'}`}))},
+ {k:'pace',n:'Pace',ev:ev(F.pace.rushed,e=>({...e,wide:1,what:`Rushed: ${e.syllables_per_s} syllables a second, against ${F.pace.syllables_per_s_without_pauses} overall`}))},
+ {k:'pauses',n:'Pauses',ev:ev(F.pauses.events,e=>({...e,gap:1,what:`Pause ${e.seconds} s, ${where(e.place)}`}))},
+ {k:'loud',n:'Loudness',ev:span(F.loudness.quiet_windows,'Quieter than the rest')}];
+let on=new Set(E.map(e=>e.k)),px=0;
+const col=k=>`var(--${k})`;
+// Stammers share the fillers' color, striped. Pauses are outlined and abrupt stops solid.
+const fill=k=>k==='stammers'?'url(#stripes)':col(k),STRIPES='<defs><pattern id="stripes" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="5" fill="var(--stammers)"/></pattern></defs>';
+
+$('title').textContent=D.name;
+$('sub').textContent=`${mmss(T0)} to ${mmss(T1)} of the recording. Bachimeter ${R.bachimeter_version}.`;
+$('warn').innerHTML=R.warnings.map(w=>`<p>${esc(w)}</p>`).join('');
+
+const au=D.audio?new Audio(D.audio):null;let stopAt=null;
+if(!au)$('play').disabled=true;
+$('seek').max=L;
+const now=()=>T0+(au?au.currentTime:+$('seek').value);
+function play(a,b){if(!au)return;au.currentTime=Math.max(0,a-T0);stopAt=b||null;au.play().catch(()=>{});tick()}
+$('play').onclick=()=>{if(au.paused){stopAt=null;au.play().catch(()=>{});tick()}else au.pause()};
+$('seek').oninput=()=>{if(au)au.currentTime=+$('seek').value;paint(true)};
+if(au){au.onplay=au.onpause=()=>{$('play').textContent=au.paused?'Play':'Pause'}}
+function tick(){paint(true);if(stopAt&&now()>=stopAt){au.pause();stopAt=null}if(!au.paused)requestAnimationFrame(tick)}
+let lit=null;
+function paint(follow){const t=now(),x=(t-T0)*px;$('clock').textContent=`${mmss(t)} / ${mmss(T1)}`;$('seek').value=t-T0;
+ const c=$('cur');if(c){c.setAttribute('x1',x);c.setAttribute('x2',x)}
+ const s=$('scroll');if(follow&&(x<s.scrollLeft||x>s.scrollLeft+s.clientWidth-40))s.scrollLeft=x-60;
+ const i=W.findIndex(w=>t>=w.start&&t<w.end);const n=i<0?null:document.querySelector(`#text [data-w="${i}"]`);
+ if(n!==lit){lit?.classList.remove('now');n?.classList.add('now');lit=n}}
+
+// The score: one row per line of the rubric. The scale's gray band is the range that earns full points.
+function score(){
+ const S=JSON.parse($('points').textContent||'null');if(!S){$('score').remove();return}
+ const num=(x,u)=>u.startsWith('%')?`${+(100*x).toFixed(Math.abs(x)<.1?1:0)}${u}`:`${+x.toFixed(Math.abs(x)<10?2:1)}${u?' '+u:''}`;
+ const scale=f=>{const p=f.points,top=Math.max(...p.map(q=>q[1])),n=p.length-1,first=p[0][0],last=p[n][0],w=last-first||1,
+   lo=Math.min(p[0][1]===top?(first>=0?0:first-w*.15):first,f.amount??first),hi=Math.max(p[n][1]===top?last+w*.15:last,f.amount??last),X=v=>4+162*(v-lo)/((hi-lo)||1),
+   g=p.filter(q=>q[1]===top).map(q=>q[0]),a=p[0][1]===top?lo:Math.min(...g),b=p[n][1]===top?hi:Math.max(...g);
+  return `<svg viewBox="0 0 170 20" role="img" aria-label="${esc(full(f))}"><rect x="${X(a)}" y="5" width="${Math.max(2,X(b)-X(a))}" height="10" fill="#c9c9c9"/><line x1="4" x2="166" y1="10" y2="10" stroke="#000"/>${f.amount==null?'':`<line x1="${X(f.amount)}" x2="${X(f.amount)}" y1="1" y2="19" stroke="#000" stroke-width="3"/>`}</svg>`};
+ // In words: which amounts earn the most points.
+ const full=f=>{const p=f.points,t=Math.max(...p.map(q=>q[1])),g=p.filter(q=>q[1]===t).map(q=>q[0]),a=g[0],b=g[g.length-1],up=p[0][1]===t,on=p[p.length-1][1]===t;
+  const u=(f.unit||'').startsWith('%')?'%':'',N=x=>num(x,u);
+  return up&&on?'any amount':up?(b?`up to ${N(b)}`:'none'):on?`${N(a)} or more`:`${N(a)} to ${N(b)}`};
+ // The middle half of the finalists, when the rubric lists it.
+ const fin=S.features.some(f=>f.finalists),range=f=>{const u=(f.unit||'').startsWith('%')?'%':'',a=num(f.finalists[0],u),b=num(f.finalists[2],u);return a===b?a:`${a} to ${b}`};
+ const all=S.features.reduce((a,f)=>a+(f.earned==null?0:f.weight),0);
+ $('score').innerHTML=`<p id="total">${S.total==null?'No score: too few features could be measured.':`Score: <b>${S.total.toFixed(1)}</b> out of 100`}</p>${S.unreliable?`<p><b>This score is unreliable.</b> ${esc(S.unreliable)}</p>`:''}
+ <table><thead><tr><th>Feature</th><th>How much</th>${fin?'<th>Finalists</th>':''}<th class="scale">Full points</th><th class="num">Points of 10</th><th class="num">Share of score</th></tr></thead><tbody>`+
+ S.features.map(f=>`<tr><td class="n"><i class="sw ${f.key}" style="--c:${col(f.key)}"></i>${esc(f.name)}</td><td>${f.amount==null?'not measured':esc(num(f.amount,f.unit))}</td>${fin?`<td>${f.finalists?esc(range(f)):''}</td>`:''}<td class="scale">${f.weight?scale(f)+esc(full(f)):''}</td><td class="num">${!f.weight?'not scored':f.earned==null?'–':f.earned.toFixed(1)}</td><td class="num">${f.earned==null?'–':(100*f.weight/all).toFixed(0)+'%'}</td></tr>`).join('')+'</tbody></table>'}
+function chips(){$('chips').innerHTML=E.map(e=>`<button data-k="${e.k}" aria-pressed="${on.has(e.k)}" style="--c:${col(e.k)}"><i class="${e.k}"></i>${e.n} <b>${e.ev.length}</b></button>`).join('')}
+$('chips').onclick=v=>{const b=v.target.closest('button');if(!b)return;const k=b.dataset.k;
+ // First click on a full set isolates one feature; after that, clicks add and remove.
+ if(on.size===E.length)on=new Set([k]);else on.has(k)?on.delete(k):on.add(k);if(!on.size)on=new Set(E.map(e=>e.k));draw()};
+$('all').onclick=()=>{on=new Set(E.map(e=>e.k));draw()};
+
+const H={p:[34,190],v:[262,110],l:[410,90],s:[538,80],lane:648},LH=22;
+function graph(){
+ const box=$('scroll').clientWidth,w=Math.max(box,L*px),X=t=>(t-T0)*px,S=R.series,h=H.lane+E.length*LH+34;
+ const v=S.pitch_hz.filter(x=>x),lo=Math.min(...v)*.94,hi=Math.max(...v)*1.04;
+ const PY=f=>H.p[0]+H.p[1]*(1-Math.log(f/lo)/Math.log(hi/lo));
+ const bin=Math.max(1,Math.ceil(1.5/(px*S.step_s))),ls=S.level_db,
+  la=ls.map((_,i)=>i%bin?undefined:ls.slice(i,i+bin).reduce((a,b)=>a+b)/ls.slice(i,i+bin).length),lhi=Math.max(...ls),llo=lhi-45,LY=d=>H.l[0]+H.l[1]*(1-Math.max(0,(d-llo)/(lhi-llo)));
+ const pw=F.pace.windows,smax=Math.max(...pw.map(a=>a.syllables_per_s),1)*1.15,SY=q=>H.s[0]+H.s[1]*(1-q/smax);
+ const path=(a,y)=>{let d='',up=1;a.forEach((q,i)=>{if(q===undefined)return;if(q==null){up=1;return}d+=(up?'M':'L')+(X(S.start+i*S.step_s)).toFixed(1)+' '+y(q).toFixed(1);up=0});return d};
+ let o=STRIPES;
+ const step=[1,2,5,10,15,30,60].find(s=>s*px>=62)||60;
+ for(let t=Math.ceil(T0/step)*step;t<T1;t+=step)o+=`<line x1="${X(t)}" x2="${X(t)}" y1="24" y2="${h-26}" stroke="var(--line)"/><text x="${X(t)+4}" y="${h-9}">${mmss(t)}</text>`;
+ const shown=E.filter(e=>on.has(e.k));
+ for(const e of shown)if(e.k!=='emphasis'||shown.length<3)for(const m of e.ev)o+=`<rect x="${X(m.start)}" y="24" width="${Math.max(m.gap?1:3,(m.end-m.start)*px)}" height="${H.lane-34}" fill="${col(e.k)}" opacity="${m.gap?.1:m.wide?.13:.3}"/>`;
+ const ticks=[75,100,150,200,300,400].filter(f=>f>lo&&f<hi);
+ for(const f of ticks)o+=`<line x1="0" x2="${w}" y1="${PY(f)}" y2="${PY(f)}" stroke="var(--line)" stroke-dasharray="2 4"/>`;
+ o+=`<path d="${path(S.pitch_hz,PY)}" fill="none" stroke="var(--ink)" stroke-width="${px<12?1:2}" stroke-linejoin="round" stroke-linecap="round"/>`;
+ // Redraw the triggering part of the pitch line, bold and in the feature's color.
+ for(const e of shown)if(['uptalk','pitch','over','fry','fillers','stammers'].includes(e.k)||e.k==='emphasis'&&shown.length<3)for(const m of e.ev){
+  const a=S.pitch_hz.map((q,i)=>{const t=S.start+i*S.step_s;return t>=m.start-.05&&t<=m.end+.05?q:null});
+  o+=`<path d="${path(a,PY)}" fill="none" stroke="${col(e.k)}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`}
+ o+=`<path d="${path(la.map(q=>q===undefined?q:Math.max(q,llo)),LY)}" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`;
+ // Monotone to over the top: one point per ten seconds, between the two lines.
+ const vt=.4,VY=q=>H.v[0]+H.v[1]*(1-Math.min(q,vt)/vt),lines=[R.settings.MONOTONE_SPREAD,R.settings.OVER_SPREAD];
+ if(V.measurable){for(const q of lines)o+=`<line x1="0" x2="${w}" y1="${VY(q)}" y2="${VY(q)}" stroke="var(--mute)" stroke-dasharray="6 4"/>`;
+  const vw=V.windows,vx=m=>X((m.start+m.end)/2);
+  o+=`<path d="${vw.map((m,i)=>(i&&m.start-vw[i-1].start<5?'L':'M')+vx(m).toFixed(1)+' '+VY(m.spread).toFixed(1)).join('')}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+  for(const m of vw){const k={monotone:'pitch','over the top':'over'}[m.zone];if(k&&on.has(k))o+=`<circle cx="${vx(m)}" cy="${VY(m.spread)}" r="5" fill="${col(k)}" stroke="var(--bg)" stroke-width="1.5"/>`}}
+ let pd='';pw.forEach((a,i)=>{const m=X((a.start+a.end)/2);pd+=(i?'L':'M')+m.toFixed(1)+' '+SY(a.syllables_per_s).toFixed(1)});
+ o+=`<path d="${pd}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+ E.forEach((e,i)=>{const y=H.lane+i*LH;o+=`<line x1="0" x2="${w}" y1="${y+LH}" y2="${y+LH}" stroke="var(--line)"/>`;
+  if(on.has(e.k))for(const m of e.ev)o+=`<rect x="${X(m.start)}" y="${y+4}" width="${Math.max(m.gap?1.5:6,(m.end-m.start)*px)}" height="${LH-7}" fill="${fill(e.k)}"${e.k==='stammers'?' stroke="var(--stammers)"':''}/>`});
+ if(px>=45)for(const q of W)o+=`<text x="${X(q.start)}" y="17" style="fill:var(--ink)">${esc(q.text)}</text>`;
+ o+=`<line id="cur" y1="0" y2="${h}" stroke="var(--ink)" stroke-width="2"/>`;
+ const g=$('g');g.setAttribute('width',w);g.setAttribute('height',h);g.innerHTML=o;
+ const A=$('axis');A.setAttribute('height',h);
+ A.innerHTML=`<text class="name" x="10" y="20">Pitch</text>`+ticks.map(f=>`<text x="128" y="${PY(f)+4}" text-anchor="end">${f} Hz</text>`).join('')
+ +`<text class="name" x="10" y="${H.v[0]-8}">Liveliness</text><text x="128" y="${H.v[0]+12}" text-anchor="end">over the top</text><text x="128" y="${H.v[0]+H.v[1]-2}" text-anchor="end">monotone</text>`
+ +`<text class="name" x="10" y="${H.l[0]-8}">Loudness</text><text x="128" y="${H.l[0]+12}" text-anchor="end">loud</text><text x="128" y="${H.l[0]+H.l[1]}" text-anchor="end">quiet</text>`
+ +`<text class="name" x="10" y="${H.s[0]-8}">Pace</text><text x="128" y="${SY(4)+4}" text-anchor="end">4 syll/s</text>`
+ +E.map((e,i)=>`<text x="10" y="${H.lane+i*LH+16}" style="fill:var(--ink)">${e.n}</text>`).join('');
+}
+const hits=t=>E.filter(e=>on.has(e.k)).flatMap(e=>e.ev.filter(m=>t>=m.start-.03&&t<=Math.max(m.end,m.start+5/px)));
+$('g').onclick=v=>play(T0+(v.clientX-$('g').getBoundingClientRect().left)/px);
+$('g').onmousemove=v=>{const t=T0+(v.clientX-$('g').getBoundingClientRect().left)/px,S=R.series,i=Math.round((t-S.start)/S.step_s),f=S.pitch_hz[i],q=W.find(a=>t>=a.start&&t<a.end);
+ tip(v,`<b>${mmss(t)}${q?' “'+esc(q.text)+'”':''}</b><br>${f?'Pitch '+Math.round(f)+' Hz':'No voiced pitch'}, level ${S.level_db[i]??'?'} dB`+hits(t).map(m=>'<br>'+esc(m.what)).join(''))};
+$('g').onmouseleave=()=>tip();
+function tip(v,h){const t=$('tip');if(!v){t.style.display='none';return}t.innerHTML=h;t.style.display='block';t.style.left=Math.min(v.clientX+14,innerWidth-t.offsetWidth-8)+'px';t.style.top=(v.clientY+18+t.offsetHeight>innerHeight?v.clientY-t.offsetHeight-12:v.clientY+18)+'px'}
+
+function text(){
+ if(!W.length){$('text').innerHTML='<p>No transcript: speech-to-text was turned off.</p>';return}
+ const used=on,mark=[];
+ W.forEach((w,i)=>{mark[i]=[];for(const e of E)if(used.has(e.k)&&!['pauses','stops'].includes(e.k))for(const m of e.ev){const ov=Math.min(m.end,w.end)-Math.max(m.start,w.start);
+  if(m.word!==undefined?m.word===i:ov>(m.wide?0:Math.min(.06,(w.end-w.start)/3)))mark[i].push({k:e.k,...m})}});
+ const gaps={},sharp=used.has('stops')?new Set((F.abrupt_stops.events||[]).map(e=>e.start)):new Set();
+ F.pauses.events.forEach((p,i)=>{if(used.has('pauses')||sharp.has(p.start))(gaps[p.after_word]??=[]).push(i)});
+ const lost=used.has('fillers')?F.fillers.events.filter(e=>e.certainty!=='transcribed'):[];
+ let o='',j=0;
+ const uh=t=>{while(j<lost.length&&lost[j].start<t)o+=`<span class="hit" data-t="${lost[j++].start}" style="background:color-mix(in srgb,var(--fillers) 34%,transparent)">[uh]</span> `};
+ W.forEach((w,i)=>{uh(w.start);const em=mark[i].find(m=>m.k==='emphasis'),h=mark[i].filter(m=>!m.wide&&m.k!=='emphasis'),wide=mark[i].filter(m=>m.wide),ks=[...new Set([...h,...wide].map(m=>m.k))];
+  const bg=h.length?`background-color:color-mix(in srgb,${col(h[0].k)} 34%,transparent);`:'',stripe=h.some(m=>m.k==='stammers')?'repeating-linear-gradient(45deg,color-mix(in srgb,var(--stammers) 55%,transparent) 0 4px,transparent 4px 9px)':'';
+  const lay=[...ks.map((k,n)=>[k==='over'?`repeating-linear-gradient(90deg,${col(k)} 0 5px,transparent 5px 9px)`:`linear-gradient(${col(k)},${col(k)})`,'100% 3px',`0 calc(100% - ${n*4}px)`]),...(stripe?[[stripe,'100% 100%','0 0']]:[])],
+   ln=lay.length?`background-image:${lay.map(a=>a[0]).join()};background-repeat:no-repeat;background-size:${lay.map(a=>a[1]).join()};background-position:${lay.map(a=>a[2]).join()};`:'';
+  o+=`<span data-w="${i}" class="${h.length?'hit':''}${em?' emph':''}" style="${bg}${ln}">${esc(w.text)}</span> `;
+  for(const g of gaps[i]||[]){const p=F.pauses.events[g];o+=`<span class="gap${sharp.has(p.start)?' sharp':''}" data-g="${g}" style="width:${Math.min(150,24+p.seconds*42)}px">${p.seconds.toFixed(1)}</span> `}
+  if(/[.?!]$/.test(w.text)&&W[i+1]&&W[i+1].start-w.end>.6)o+='<br>'});
+ uh(1/0);
+ $('text').innerHTML=o;$('text')._m=mark}
+$('text').onclick=v=>{const s=v.target.closest('span');if(s&&s.dataset.g){const p=F.pauses.events[s.dataset.g];return play(p.start-.8,p.end+.8)}
+ if(s&&s.dataset.t)return play(s.dataset.t-.5);
+ if(s)play(W[s.dataset.w].start-.05)};
+$('text').onmousemove=v=>{const s=v.target.closest('span'),m=s&&(s.dataset.g?around(F.pauses.events[s.dataset.g].start):s.dataset.w&&$('text')._m[s.dataset.w]);m&&m.length?tip(v,m.map(x=>esc(x.what)).join('<br>')):tip()};
+const around=t=>E.filter(e=>e.k==='pauses'||e.k==='stops').flatMap(e=>e.ev.filter(m=>m.start===t));
+$('text').onmouseleave=()=>tip();
+
+function feats(){
+ const q=F.pauses,p=F.pitch_variation,a=F.pace,f=F.fillers,l=F.loudness,u=F.uptalk,n=F.enunciation,ac=F.accent,li=F.lisp,fr=F.vocal_fry,sm=F.stammers,ab=F.abrupt_stops,em=F.emphasis,no=x=>x.reason||'Not measured.';
+ const lp=li.confirmed_share??li.share,row={
+ fillers:f.measurable?`${f.count}, ${f.per_minute} a minute`:no(f),
+ pitch:p.measurable?`${pc(p.sd_over_mean)} pitch variation${V.measurable?`, ${pc(V.monotone.share_of_windows)} monotone`:''}`:no(p),
+ over:V.measurable?`${pc(V.over_the_top.share_of_windows)} of the speech`:no(V),
+ emphasis:em.measurable?`${em.count} of ${em.words} words`:no(em),
+ pace:`${a.words_per_minute?a.words_per_minute+' words a minute, ':''}${a.syllables_per_s_without_pauses} syllables a second`,
+ stammers:sm.measurable?`${sm.count}, ${sm.per_minute} a minute`:no(sm),
+ stops:ab.measurable?`${ab.count}, ${ab.per_minute} a minute`:no(ab),
+ pauses:`${q.count}, ${q.per_minute} a minute`,
+ loud:`${l.sd_db} dB of spread`,
+ uptalk:`${u.count} of ${u.phrase_endings_with_pitch} phrase endings`,
+ clarity:n.measurable?`${n.count} unclear word${n.count===1?'':'s'}`:no(n),
+ accent:ac.measurable?`${ac.count} of ${ac.checked_words} words`:no(ac),
+ lisp:li.measurable?`${+(100*lp).toFixed(lp<.1?1:0)}% of S and Z words`:no(li),
+ fry:`${fr.seconds} s, ${(fr.share_of_speech*100).toFixed(1)}% of the speech`};
+ const bars=l=>{const m=Math.max(1,...l.map(x=>x[1]));return '<div class="rows">'+l.map(x=>`<div><span>${x[0]}</span><i style="width:${100*x[1]/m}%"></i><b>${x[1]}</b></div>`).join('')+'</div>'};
+ const extra={pauses:q.count?bars(q.by_length.map(b=>[b.to_s?(b.from_s?`${b.from_s} to ${b.to_s} s`:`Under ${b.to_s} s`):`${b.from_s} s or more`,b.count]))+bars(Object.entries(q.by_place).map(([k,n])=>[k[0].toUpperCase()+k.slice(1),n])):''};
+ const fold=(n,h)=>n>24?`<details><summary>Show all ${n}</summary>${h}</details>`:h;
+ $('feats').innerHTML=E.map(e=>`<div class="feat"><h3><i class="sw ${e.k}" style="--c:${col(e.k)}"></i>${e.n}</h3><div><p class="big">${esc(row[e.k])}</p>${extra[e.k]||''}${fold(e.ev.length,`<div class="go">${e.ev.map((m,i)=>`<button data-k="${e.k}" data-i="${i}">${mmss(m.start)} ${esc(m.text?m.text+(m.what.includes(':')?', '+m.what.split(': ')[1]:''):m.what)}</button>`).join('')}</div>`)}</div></div>`).join('')}
+$('feats').onclick=v=>{const b=v.target.closest('button');if(!b)return;const m=E.find(e=>e.k===b.dataset.k).ev[b.dataset.i];play(m.start-.5,m.wide?null:m.end+.6)};
+
+let zoom=0;
+function setZoom(z){const mid=now();zoom=z;px=[$('scroll').clientWidth/L,$('scroll').clientWidth/30,$('scroll').clientWidth/6][z];[0,1,2].forEach(i=>$('z'+i).setAttribute('aria-pressed',i===z));graph();$('scroll').scrollLeft=(mid-T0)*px-$('scroll').clientWidth/3;paint()}
+[0,1,2].forEach(i=>$('z'+i).onclick=()=>setZoom(i));
+function draw(){chips();graph();text();lit=null;paint()}
+let wide=0;const ro=new ResizeObserver(()=>{if($('scroll').clientWidth!==wide){wide=$('scroll').clientWidth;setZoom(zoom)}});
+score();feats();chips();text();ro.observe($('scroll'));
+}
+</script></body></html>

@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bachimeter"
+version = "0.15.0"
+description = "Measures delivery features in recorded debate speeches"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "GPL-3.0-or-later"
+dependencies = [
+  "numpy>=1.26",
+  "scipy>=1.11",
+  "soundfile>=0.12",
+  "av>=12",
+  "praat-parselmouth>=0.4.5",
+  "pocketsphinx>=5.0.3",
+  "faster-whisper>=1.1",
+  "num2words>=0.5.13",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+bachimeter = "bachimeter.__main__:main"
+
+[tool.setuptools]
+packages = ["bachimeter"]
+package-data = { bachimeter = ["*.html", "*.json"] }

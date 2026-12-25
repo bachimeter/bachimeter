@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Bachimeter</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}:root{color-scheme:light}[hidden]{display:none!important}
+body{margin:0;background:#fff;color:#000;font:18px/1.5 "Times New Roman",Times,"Liberation Serif",serif;-webkit-text-size-adjust:100%}
+main{max-width:600px;margin:auto;padding:max(32px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(32px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+h1{font-size:34px;line-height:1.15;margin:0 0 22px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+button,.pick{font:inherit;color:#000;background:#fff;border:1px solid #000;border-radius:0;min-height:48px;padding:8px 18px;cursor:pointer;touch-action:manipulation;-webkit-appearance:none;appearance:none}
+#rec,.pick{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:120px;text-align:center;-webkit-user-select:none;user-select:none}
+#rec svg,.pick svg{width:36px;height:36px}#rec.on{background:#000;color:#fff}
+@media(hover:hover){button:hover,.pick:hover{background:#eee}#rec.on:hover{background:#000}}
+button:disabled,.pick.off{color:#666;border-color:#999;cursor:default}
+.pick input{position:absolute;width:1px;height:1px;opacity:0}.pick:focus-within,:focus-visible{outline:2px solid #000;outline-offset:2px}
+#level{height:10px;border:1px solid #000;margin-top:16px}#level i{display:block;height:100%;width:0;background:#000}
+#clip{margin-top:16px}#clip p{margin:0 0 6px;overflow-wrap:anywhere}#play{min-width:96px;margin-right:18px}a{color:#00e;display:inline-block;padding:8px 0}
+label.t{display:block;margin-top:18px}.t input{font:inherit;color:inherit;background:#fff;border:1px solid #000;border-radius:0;padding:8px;width:100%;min-height:48px}
+#go{margin-top:22px;width:100%}#msg{min-height:1.5em}
+</style></head><body><main><h1>Bachimeter</h1>
+<form id="f"><div class="two">
+<button type="button" id="rec" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path id="mic" d="M9 3h6v11H9zM5 11v7h14v-7M12 18v4M8 22h8"/><path id="square" d="M6 6h12v12H6z" fill="currentColor" hidden/></svg><span id="recname">Record</span></button>
+<label class="pick" id="pick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 16V3M7 8l5-5 5 5M3 15v6h18v-6"/></svg><span>Upload audio</span>
+<input type="file" id="file" accept="audio/*,video/*,.wav,.mp3,.m4a,.m4b,.aac,.flac,.ogg,.oga,.opus,.wma,.aif,.aiff,.caf,.amr,.3gp,.webm,.mp4,.mov"></label></div>
+<div id="level" hidden><i></i></div>
+<div id="clip" hidden><p id="name"></p><audio id="hear" playsinline></audio><button type="button" id="play">Play</button><a id="save" hidden>Save .wav</a></div>
+<div class="two"><label class="t">Start (seconds)<input id="start" inputmode="decimal" placeholder="optional"></label><label class="t">End (seconds)<input id="end" inputmode="decimal" placeholder="optional"></label></div>
+<button id="go" disabled>Score the speech</button></form><p id="msg" role="status"></p><p id="hymn"></p></main>
+<script>
+const $=i=>document.getElementById(i),wait=ms=>new Promise(r=>setTimeout(r,ms)),say=t=>$('msg').textContent=t;
+let clip=null,take=null,busy=false;
+const mmss=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+
+function choose(file,recorded){
+ if($('hear').src)URL.revokeObjectURL($('hear').src);
+ clip=file;const url=URL.createObjectURL(file);
+ $('name').textContent=file.name;$('hear').src=url;$('play').hidden=false;$('clip').hidden=false;
+ $('save').hidden=!recorded;$('save').href=url;$('save').download=file.name;
+ $('go').disabled=false;say('');window.bachimeter?.warm()}
+// Some formats can be scored but not played by the browser.
+$('hear').onerror=()=>$('play').hidden=true;
+$('play').onclick=()=>$('hear').paused?$('hear').play().catch(()=>{}):$('hear').pause();
+$('hear').onplay=$('hear').onpause=()=>$('play').textContent=$('hear').paused?'Play':'Pause';
+$('file').onchange=()=>{const f=$('file').files[0];if(f)choose(f,false);$('file').value=''};
+
+// The recorder takes the samples straight from the microphone, so the .wav is never compressed.
+const TAP=`registerProcessor('tap',class extends AudioWorkletProcessor{
+ constructor(){super();this.b=new Float32Array(4096);this.n=0;this.on=true;this.port.onmessage=()=>{this.on=false;this.port.postMessage(this.b.slice(0,this.n));this.port.postMessage(null)}}
+ process(i){const x=i[0][0];if(x&&this.on)for(const v of x){this.b[this.n++]=v;if(this.n===4096){this.port.postMessage(this.b.slice());this.n=0}}return this.on}})`;
+function wav(parts,rate){
+ const n=parts.reduce((a,p)=>a+p.length,0),h=new DataView(new ArrayBuffer(44)),s=(o,t)=>[...t].forEach((c,i)=>h.setUint8(o+i,c.charCodeAt(0)));
+ s(0,'RIFF');h.setUint32(4,36+2*n,true);s(8,'WAVEfmt ');h.setUint32(16,16,true);h.setUint16(20,1,true);h.setUint16(22,1,true);
+ h.setUint32(24,rate,true);h.setUint32(28,2*rate,true);h.setUint16(32,2,true);h.setUint16(34,16,true);s(36,'data');h.setUint32(40,2*n,true);
+ return new Blob([h,...parts],{type:'audio/wav'})}
+function look(on){
+ $('rec').classList.toggle('on',on);$('rec').setAttribute('aria-pressed',on);$('mic').toggleAttribute('hidden',on);$('square').toggleAttribute('hidden',!on);
+ $('recname').textContent=on?'Stop 0:00':'Record';$('level').hidden=!on;$('file').disabled=on;$('pick').classList.toggle('off',on);$('go').disabled=on||!clip}
+async function record(){
+ if(!navigator.mediaDevices?.getUserMedia||!window.AudioWorkletNode)throw Error(window.isSecureContext?'This browser cannot record. Upload a recording instead.':'Recording needs a secure (https) address.');
+ // iPhones only allow sound that starts inside the tap, so this comes before any waiting.
+ const ctx=new(window.AudioContext||window.webkitAudioContext)(),t={ctx,parts:[],n:0};ctx.resume();
+ try{
+  // Noise removal and automatic volume would change what is measured.
+  t.mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}});
+  const url=URL.createObjectURL(new Blob([TAP],{type:'text/javascript'}));
+  await ctx.audioWorklet.addModule(url);URL.revokeObjectURL(url);await ctx.resume();
+  t.tap=new AudioWorkletNode(ctx,'tap',{numberOfOutputs:1,channelCount:1,channelCountMode:'explicit'});
+  t.done=new Promise(ok=>t.tap.port.onmessage=v=>{if(!v.data)return ok();
+   const x=v.data,y=new Int16Array(x.length);let top=0;for(let i=0;i<x.length;i++){const a=Math.max(-1,Math.min(1,x[i]));y[i]=Math.round(a*32767);top=Math.max(top,Math.abs(a))}
+   t.parts.push(y);t.n+=y.length;if(take===t)$('recname').textContent='Stop '+mmss(t.n/ctx.sampleRate);
+   $('level').firstChild.style.width=Math.max(0,100+100*Math.log10(top+1e-6)/3)+'%'});
+  t.src=ctx.createMediaStreamSource(t.mic);t.src.connect(t.tap).connect(ctx.destination);
+  // A phone call or an unplugged microphone ends the take but keeps what was said.
+  t.mic.getAudioTracks()[0].onended=()=>{if(take===t)press()};
+ }catch(e){t.mic?.getTracks().forEach(q=>q.stop());ctx.close();throw e}
+ try{t.awake=await navigator.wakeLock?.request('screen')}catch{}
+ return t}
+async function finish(t){
+ t.tap.port.postMessage('stop');await Promise.race([t.done,wait(1000)]);
+ t.mic.getTracks().forEach(q=>q.stop());t.awake?.release().catch(()=>{});const rate=t.ctx.sampleRate;t.ctx.close();
+ if(!t.n)throw Error('Nothing was recorded.');
+ const d=new Date(),z=n=>String(n).padStart(2,'0'),name=`Recording ${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}.${z(d.getMinutes())}.${z(d.getSeconds())}.wav`;
+ choose(new File([wav(t.parts,rate)],name,{type:'audio/wav'}),true)}
+async function press(){
+ if(busy)return;busy=true;$('rec').disabled=true;say('');
+ try{if(take){const t=take;take=null;look(false);await finish(t)}else{$('hear').pause();take=await record();look(true)}}
+ catch(e){say({NotAllowedError:'The microphone is blocked. Allow it in the browser, then try again.',NotFoundError:'No microphone was found.',NotReadableError:'Another app is using the microphone.'}[e.name]||e.message)}
+ busy=false;$('rec').disabled=false}
+$('rec').onclick=press;
+window.onbeforeunload=v=>{if(take)v.preventDefault()};
+
+const HYMNS=["Gangnam Style.","To revolt is to love.","Your youth mourns over your trophies.","Er guo tou","It's lame to be proud of your nation.","Drink your wine, bourgeois swine!","There will be a day when children laugh.","Turkey burger?","Zarathustra should stfu."];
+const lock=on=>{$('go').disabled=$('rec').disabled=$('file').disabled=on;$('pick').classList.toggle('off',on)};
+let singing;
+function sing(on){
+ clearInterval(singing);$('hymn').textContent='';if(!on)return;
+ let i=0;const next=()=>$('hymn').textContent=`"${HYMNS[i++%HYMNS.length]}"`;
+ say('The first few reports take a while to generate. In the meanwhile, enjoy these hymns...');next();singing=setInterval(next,5000)}
+
+// Phones drop the connection when the screen locks, so a failed check is tried again.
+async function status(id){for(let n=0;;n++)try{return await(await fetch('/status/'+id)).json()}catch(e){if(n>20)throw Error('The app stopped answering.');await wait(1500)}}
+// The browser version (web/) defines window.bachimeter and does the work on the page itself.
+async function server(clip,start,end){
+ let r=await(await fetch('/analyze?'+new URLSearchParams({name:clip.name,start,end}),{method:'POST',body:clip})).json();if(r.error)throw Error(r.error);
+ const id=r.id;for(;;){r=await status(id);if(r.error)throw Error(r.error);if(r.state==='failed')throw Error(r.step);if(r.state==='done')return()=>location.href='/report/'+id;
+  await wait(700)}}
+$('f').onsubmit=async v=>{v.preventDefault();if(!clip||take)return;lock(true);sing(true);
+ try{const show=await(window.bachimeter?.score||server)(clip,$('start').value,$('end').value);
+  sing(false);say('');lock(false);show()
+ }catch(e){sing(false);say(e.message);lock(false)}};
+</script></body></html>
